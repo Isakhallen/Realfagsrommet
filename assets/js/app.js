@@ -107,7 +107,7 @@ function renderThumb(cv){const m=MOD[cv.dataset.id];if(!m||cv._done)return;cv._d
 let ctlEls={};
 const fmtCtl=(c,v)=>c.fmt?c.fmt(v):nf(v,c.d??decOf(c.step||1))+(c.unit?' '+c.unit:'');
 const toSl=(c,v)=>c.log?Math.round(1000*Math.log(v/c.min)/Math.log(c.max/c.min)):v;
-const fromSl=(c,r)=>c.log?c.min*Math.pow(c.max/c.min,r/1000):+r;
+const fromSl=(c,r)=>{if(!c.log)return +r;const v=c.min*Math.pow(c.max/c.min,r/1000);return c.sig?+v.toPrecision(c.sig):v};/* sig: antall gjeldende siffer på log-glidebrytere */
 const rawCtl=(c,v)=>c.log?nfs(v,4):nf(v,c.d??decOf(c.step||1));
 function msgCtl(el,txt){let m=el.querySelector('.cmsg');if(!m){m=document.createElement('small');m.className='cmsg';m.setAttribute('role','status');el.append(m)}m.textContent=txt;m.hidden=!txt;clearTimeout(el._mt);if(txt)el._mt=setTimeout(()=>{m.hidden=true},7000)}
 function typedCtl(c,el,src){const v0=parseNum(src,c.unit);if(!isFinite(v0)){msgCtl(el,'Skriv et tall, for eksempel 9,81 eller 1,5·10^-3.');return}

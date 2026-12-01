@@ -331,7 +331,12 @@ vanskelig:[
   hint:'Bruk $v_1\'=\\frac{m_1-m_2}{m_1+m_2}v_1$ fra oppgaven over, og sett $v_1\'=-\\tfrac12v_1$.',
   losning:['$$\\frac{m_1-m_2}{m_1+m_2}=-\\frac12\\quad\\Rightarrow\\quad 2m_1-2m_2=-m_1-m_2\\quad\\Rightarrow\\quad m_2=3m_1$$',
    'Test: $m_1=1$ kg, $m_2=3$ kg og $v_1=2$ m/s gir $v_1\'=-1{,}00$ m/s og $v_2\'=1{,}00$ m/s.',
-   '<strong>Svar:</strong> Vogn 2 må være tre ganger så tung som vogn 1.']}
+   '<strong>Svar:</strong> Vogn 2 må være tre ganger så tung som vogn 1.']},
+ {q:'Huk av for vegg til venstre og velg elastisk støt. La vogn 1 på 1 kg stå stille, og send vogn 2 mot den med $v_2=-1$ m/s. Tell alle støtene (telleren for vogn 1) med $m_2=1$ kg, $100$ kg og $10\\,000$ kg. Hva ser du? Hvorfor er ikke bevegelsesmengden bevart her?',
+  hint:'Skriv tallene etter hverandre. Hvilket kjent tall begynner slik? Tenk så på hvilke krefter som virker på systemet av to vogner.',
+  losning:['Du får 3, 31 og 314 støt: de første sifrene i $\\pi$. Med $m_2=1\\,000\\,000$ kg ville du fått 3141.',
+   'Bevegelsesmengden til vognene er ikke bevart fordi veggen gir vogn 1 en impuls hver gang den spretter. Veggen er en ytre kraft på systemet. Den kinetiske energien er bevart, fordi alle støtene er elastiske.',
+   'Forklaringen: sett $x=\\sqrt{m_1}\\,v_1$ og $y=\\sqrt{m_2}\\,v_2$. Da sier energibevaringen at punktet $(x,y)$ ligger på en sirkel. Hvert støt flytter punktet en fast vinkel $2\\theta$ rundt sirkelen, der $\\tan\\theta=\\sqrt{m_1/m_2}$. Når $m_2=100^n\\cdot m_1$, er $\\theta\\approx 10^{-n}$, og antall støt blir omtrent $\\pi/\\theta=\\pi\\cdot 10^n$.']}
 ]
 });
 

@@ -1,6 +1,6 @@
 // Generert av verktoy/bygg.mjs – ikke rediger for hånd.
 // Offline-støtte: henter alltid fra nettet først, og bruker lagret kopi bare når nettet svikter.
-const VERSION = 'rfr-106055cec3';
+const VERSION = 'rfr-60a188dfae';
 const PRECACHE = ["./",
   "index.html",
   "favicon.svg",

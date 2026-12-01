@@ -115,25 +115,47 @@ readout(S){const t=TR[S.p.tr],m=S.p.m;const Ep=m*G0*t.f(S.x),Ek=.5*m*S.vt*S.vt;r
 /* ---------- Støt og bevegelsesmengde ---------- */
 {
 const post=p=>{const{m1,m2,v1,v2}=p;if(p.ty==='el')return[((m1-m2)*v1+2*m2*v2)/(m1+m2),((m2-m1)*v2+2*m1*v1)/(m1+m2)];const u=(m1*v1+m2*v2)/(m1+m2);return[u,u]};
-const W=m=>.55+.14*m;
-M({id:'fy-stot',s:'fy',c:['FY1'],title:'Støt og bevegelsesmengde',short:'Støt',kw:'bevegelsesmengde impuls støt elastisk uelastisk kinetisk energi bevaring',
+/* Bredden vokser lineært opp til 5 kg og logaritmisk over, så 10 000 kg får plass */
+const W=m=>m<=5?.55+.14*m:1.25+.35*Math.log10(m/5);
+const fm=m=>nf(m,m<10&&Math.abs(m-Math.round(m))>1e-9?1:0),fp=v=>nf(v,Math.abs(v)>=100?0:2);
+/* Hendelsesstyrt: finner tidspunktet for neste støt nøyaktig, så også hundrevis av raske støt mellom vegg og vogner blir riktige */
+function stotStep(S,p,h){const w1=W(p.m1)/2,w2=W(p.m2)/2;let n=0;
+ while(h>0&&n++<5000){const g=Math.max(0,S.x2-S.x1-w1-w2);
+  const tc=S.u1>S.u2+1e-12?g/(S.u1-S.u2):Infinity,tw=p.wall&&S.u1<0?Math.max(0,S.x1-w1)/-S.u1:Infinity,t=Math.min(tc,tw);
+  if(t>h){S.x1+=S.u1*h;S.x2+=S.u2*h;return}
+  S.x1+=S.u1*t;S.x2+=S.u2*t;h-=t;
+  if(tw<=tc){S.x1=w1;S.u1=-S.u1;if(S.stuck){S.u2=S.u1;S.x2=S.x1+w1+w2}S.n1++;S.nw++}
+  else{const{m1,m2}=p,a=S.u1,b=S.u2;if(p.ty==='el'){S.u1=((m1-m2)*a+2*m2*b)/(m1+m2);S.u2=((m2-m1)*b+2*m1*a)/(m1+m2)}else{S.u1=S.u2=(m1*a+m2*b)/(m1+m2);S.stuck=true}S.n1++;S.n2++;S.after=true}}}
+M({id:'fy-stot',s:'fy',c:['FY1'],title:'Støt og bevegelsesmengde',short:'Støt',kw:'bevegelsesmengde impuls støt elastisk uelastisk kinetisk energi bevaring vegg kollisjoner pi',
 lead:'I alle støt er den samlede bevegelsesmengden den samme før og etter. Kinetisk energi er bare bevart i elastiske støt.',
-controls:[{id:'ty',type:'seg',label:'Støt',value:'el',options:[['el','Elastisk'],['uel','Fullstendig uelastisk']]},{id:'m1',label:'Masse vogn 1 <i>m</i>₁',min:.5,max:5,step:.1,value:2,unit:'kg'},{id:'v1',label:'Fart vogn 1 <i>v</i>₁',min:-3,max:3,step:.1,value:2,unit:'m/s'},{id:'m2',label:'Masse vogn 2 <i>m</i>₂',min:.5,max:5,step:.1,value:1,unit:'kg'},{id:'v2',label:'Fart vogn 2 <i>v</i>₂',min:-3,max:3,step:.1,value:-1,unit:'m/s'},{type:'btns',items:[['Kjør på nytt',S=>MOD['fy-stot'].init(S)]]}],
+controls:[{id:'ty',type:'seg',label:'Støt',value:'el',options:[['el','Elastisk'],['uel','Fullstendig uelastisk']]},{id:'wall',type:'check',label:'Vegg til venstre',value:false},{id:'m1',label:'Masse vogn 1 <i>m</i>₁',min:.5,max:10000,log:true,sig:2,value:2,unit:'kg',fmt:v=>fm(v)+' kg'},{id:'v1',label:'Fart vogn 1 <i>v</i>₁',min:-3,max:3,step:.1,value:2,unit:'m/s'},{id:'m2',label:'Masse vogn 2 <i>m</i>₂',min:.5,max:10000,log:true,sig:2,value:1,unit:'kg',fmt:v=>fm(v)+' kg'},{id:'v2',label:'Fart vogn 2 <i>v</i>₂',min:-3,max:3,step:.1,value:-1,unit:'m/s'},{type:'btns',items:[['Kjør på nytt',S=>MOD['fy-stot'].init(S)]]}],
 tex:['p=m\\,v','m_1v_1+m_2v_2=m_1v_1\'+m_2v_2\'','\\text{elastisk: }\\tfrac12m_1v_1^2+\\tfrac12m_2v_2^2=\\tfrac12m_1v_1\'^2+\\tfrac12m_2v_2\'^2'],
-about:['Bevegelsesmengden $p=mv$ har retning. Positiv betyr mot høyre. Søylene nederst viser at summen før og etter er lik.','I et <strong>fullstendig uelastisk</strong> støt henger vognene sammen etterpå. Noe av den kinetiske energien blir da til varme og deformasjon.','Når en lett vogn treffer en tung vogn som står stille i et elastisk støt, spretter den lette tilbake.'],
+about:['Bevegelsesmengden $p=mv$ har retning. Positiv betyr mot høyre. Søylene nederst viser at summen før og etter er lik.','I et <strong>fullstendig uelastisk</strong> støt henger vognene sammen etterpå. Noe av den kinetiske energien blir da til varme og deformasjon.','Når en lett vogn treffer en tung vogn som står stille i et elastisk støt, spretter den lette tilbake.','Med <strong>vegg til venstre</strong> spretter vogn 1 elastisk av veggen. Veggen dytter på vogna, så da er ikke den samlede bevegelsesmengden til vognene bevart. Søylene viser verdiene før og nå. Telleren øverst viser hvor mange støt hver vogn har vært med på, både mot den andre vogna og mot veggen.','Prøv vegg, elastisk støt, $m_1=1$ kg som står stille og $v_2=-1$ m/s. Tell støtene med $m_2=1$ kg, $100$ kg og $10\\,000$ kg. Kjenner du igjen tallene?'],
 change(S){this.init(S)},
-init(S){const p=S.p;S.x1=2;S.x2=7;S.u1=p.v1;S.u2=p.v2;S.after=false;S.tt=0},
-update(S,dt){const p=S.p;S.tt+=dt;for(let i=0;i<4;i++){const h=dt/4;S.x1+=S.u1*h;S.x2+=S.u2*h;if(!S.after&&S.x2-S.x1<=(W(p.m1)+W(p.m2))/2&&S.u1-S.u2>0){[S.u1,S.u2]=post(p);S.after=true}if(S.after&&p.ty==='uel'){S.x2=S.x1+(W(p.m1)+W(p.m2))/2}}
- if(S.tt>9||(S.x1<-2&&S.x2<-2)||(S.x1>12&&S.x2>12)||(S.x1<-2&&S.x2>12))this.init(S)},
-draw(S){const p=S.p;const[bt,bb]=rows(pad(S,30,30,40),[1,1.15],46);const P=Plane(0,10,0,1,bt);const y=bt.t+bt.h*.75;
+init(S){const p=S.p;S.x1=2;S.x2=7;S.u1=p.v1;S.u2=p.v2;S.after=false;S.stuck=false;S.n1=S.n2=S.nw=0;S.done=null;S.tt=0},
+update(S,dt){const p=S.p;S.tt+=dt;stotStep(S,p,dt);
+ if(S.done==null&&(p.wall?S.u1>=0:true)&&S.u2>=S.u1)S.done=S.tt;
+ const gone=(S.x1<-2&&S.x2<-2)||(S.x1>12&&S.x2>12)||(S.x1<-2&&S.x2>12);
+ if(gone||(p.wall?S.done!=null&&S.tt>Math.max(9,S.done+4)||S.tt>120:S.tt>9))this.init(S)},
+draw(S){const p=S.p;const[bt,bb]=rows(pad(S,30,34,40),[1.25,1],46);const P=Plane(0,10,0,1,bt);const y=bt.t+bt.h*.75;
  ln(bt.l,y,bt.l+bt.w,y,A(C.fg,.6),2);for(let m=0;m<=10;m++)ln(P.X(m),y,P.X(m),y+5,A(C.fg,.4),1);
- const drawCart=(x,m,u,c,lab_)=>{const w=W(m)*P.sx,h=Math.min(bt.h*.35,22+m*5);const X0=P.X(x);rr(X0-w/2,y-h-8,w,h,4,null,A(c,.8));circ(X0-w*.3,y-5,5,null,C.fg3);circ(X0+w*.3,y-5,5,null,C.fg3);T(nf(m,1)+' kg',X0,y-h/2-8,{a:'center',f:'n',s:11.5,c:C.stage,w:500});if(Math.abs(u)>.02){arr(X0,y-h-22,X0+u*P.sx*.6,y-h-22,c,2.8,9);T(nf(u,2)+' m/s',X0+u*P.sx*.3,y-h-36,{a:'center',f:'n',s:11,c})}T(lab_,X0,y+18,{a:'center',s:12,c:C.fg3})};
+ if(p.wall){const xw=P.X(0),yt=y-bt.h*.6;ln(xw,y,xw,yt,C.fg,3);for(let yy=yt;yy<y;yy+=9)ln(xw,yy+9,xw-8,yy+1,A(C.fg,.45),1.5)}
+ const drawCart=(x,m,u,c,lab_)=>{const w=W(m)*P.sx,h=Math.min(bt.h*.35,22+5*Math.min(m,5)+12*Math.log10(Math.max(1,m/5)));const X0=P.X(x);rr(X0-w/2,y-h-8,w,h,4,null,A(c,.8));circ(X0-w*.3,y-5,5,null,C.fg3);circ(X0+w*.3,y-5,5,null,C.fg3);T(fm(m)+' kg',X0,y-h/2-8,{a:'center',f:'n',s:11.5,c:C.stage,w:500});if(Math.abs(u)>.02){const ua=clamp(u,-3.5,3.5);arr(X0,y-h-22,X0+ua*P.sx*.6,y-h-22,c,2.8,9);T(nf(u,2)+' m/s',X0+ua*P.sx*.3,y-h-36,{a:'center',f:'n',s:11,c})}T(lab_,X0,y+18,{a:'center',s:12,c:C.fg3})};
  drawCart(S.x1,p.m1,S.u1,C.blue,'vogn 1');drawCart(S.x2,p.m2,S.u2,C.yellow,'vogn 2');
- const[u1,u2]=post(p);const pb=p.m1*p.v1+p.m2*p.v2,pa=p.m1*u1+p.m2*u2,Eb=.5*p.m1*p.v1**2+.5*p.m2*p.v2**2,Ea=.5*p.m1*u1**2+.5*p.m2*u2**2;
- const[c1,c2]=cols(bb,[1.6,1],36);const pm=Math.max(1,Math.abs(p.m1*p.v1),Math.abs(p.m2*p.v2),Math.abs(pb),Math.abs(p.m1*u1),Math.abs(p.m2*u2))*1.15;
- const al=S.after?.85:.3;bars({l:c1.l,t:c1.t+14,w:c1.w,h:c1.h-34},[{v:p.m1*p.v1,c:C.blue,l:'p₁',t:nf(p.m1*p.v1,2)},{v:p.m2*p.v2,c:C.yellow,l:'p₂',t:nf(p.m2*p.v2,2)},{v:pb,c:C.fg,l:'sum før',t:nf(pb,2)},{v:p.m1*u1,c:C.blue,a:al,l:'p₁′',t:nf(p.m1*u1,2)},{v:p.m2*u2,c:C.yellow,a:al,l:'p₂′',t:nf(p.m2*u2,2)},{v:pa,c:C.fg,a:al,l:'sum etter',t:nf(pa,2)}],{max:pm,min:-pm,g:10});lab(c1,'Bevegelsesmengde (kg·m/s)');
- bars({l:c2.l,t:c2.t+14,w:c2.w,h:c2.h-34},[{v:Eb,c:C.green,l:'Eₖ før',t:nf(Eb,2)},{v:Ea,c:C.green,a:al,l:'Eₖ etter',t:nf(Ea,2)}],{max:Math.max(Eb,.1)*1.15});lab(c2,'Kinetisk energi (J)')},
-readout(S){const p=S.p,[u1,u2]=post(p);const Eb=.5*p.m1*p.v1**2+.5*p.m2*p.v2**2,Ea=.5*p.m1*u1**2+.5*p.m2*u2**2;return[['v₁′',nf(u1,2)+' m/s','blue'],['v₂′',nf(u2,2)+' m/s','yellow'],['p før',nf(p.m1*p.v1+p.m2*p.v2,2)],['p etter',nf(p.m1*u1+p.m2*u2,2)],['energitap',Eb>0?nf(100*(Eb-Ea)/Eb,1)+' %':'–','red']]}
+ /* teller for støt */
+ const sg=[['Kollisjoner',C.fg3],['vogn 1: '+S.n1,C.blue],['vogn 2: '+S.n2,C.yellow]];if(p.wall)sg.push(['mot veggen: '+S.nw,C.fg2]);
+ X.font='600 13px '+FN;if(sg.reduce((a,[s])=>a+X.measureText(s).width+16,0)>bt.w)sg.shift();/* smal skjerm: dropp overskriften */
+ let xx=bt.l;for(const[s,c]of sg){T(s,xx,bt.t-14,{s:13,c,w:600,f:'n'});xx+=X.measureText(s).width+16}
+ const pb=p.m1*p.v1+p.m2*p.v2,Eb=.5*p.m1*p.v1**2+.5*p.m2*p.v2**2;const[c1,c2]=cols(bb,[1.6,1],36);
+ let u1,u2,pm,al,tag;
+ if(p.wall){u1=S.u1;u2=S.u2;pm=Math.max(1,Math.sqrt(2*Eb*(p.m1+p.m2)),Math.abs(pb))*1.15;al=.85;tag=' nå'}
+ else{[u1,u2]=post(p);pm=Math.max(1,Math.abs(p.m1*p.v1),Math.abs(p.m2*p.v2),Math.abs(pb),Math.abs(p.m1*u1),Math.abs(p.m2*u2))*1.15;al=S.after?.85:.3;tag=' etter'}
+ const pa=p.m1*u1+p.m2*u2,Ea=.5*p.m1*u1**2+.5*p.m2*u2**2;
+ bars({l:c1.l,t:c1.t+14,w:c1.w,h:c1.h-34},[{v:p.m1*p.v1,c:C.blue,l:'p₁',t:fp(p.m1*p.v1)},{v:p.m2*p.v2,c:C.yellow,l:'p₂',t:fp(p.m2*p.v2)},{v:pb,c:C.fg,l:'sum før',t:fp(pb)},{v:p.m1*u1,c:C.blue,a:al,l:'p₁′',t:fp(p.m1*u1)},{v:p.m2*u2,c:C.yellow,a:al,l:'p₂′',t:fp(p.m2*u2)},{v:pa,c:C.fg,a:al,l:'sum'+tag,t:fp(pa)}],{max:pm,min:-pm,g:10});lab(c1,'Bevegelsesmengde (kg·m/s)');
+ bars({l:c2.l,t:c2.t+14,w:c2.w,h:c2.h-34},[{v:Eb,c:C.green,l:'Eₖ før',t:fp(Eb)},{v:Ea,c:C.green,a:al,l:'Eₖ'+tag,t:fp(Ea)}],{max:Math.max(Eb,.1)*1.15});lab(c2,'Kinetisk energi (J)')},
+readout(S){const p=S.p;const pb=p.m1*p.v1+p.m2*p.v2,Eb=.5*p.m1*p.v1**2+.5*p.m2*p.v2**2;
+ if(p.wall)return[['v₁',nf(S.u1,2)+' m/s','blue'],['v₂',nf(S.u2,2)+' m/s','yellow'],['p før',fp(pb)],['p nå',fp(p.m1*S.u1+p.m2*S.u2)],['kollisjoner vogn 1',S.n1,'blue'],['kollisjoner vogn 2',S.n2,'yellow']];
+ const[u1,u2]=post(p),Ea=.5*p.m1*u1**2+.5*p.m2*u2**2;return[['v₁′',nf(u1,2)+' m/s','blue'],['v₂′',nf(u2,2)+' m/s','yellow'],['p før',fp(pb)],['p etter',fp(p.m1*u1+p.m2*u2)],['energitap',Eb>0?nf(100*(Eb-Ea)/Eb,1)+' %':'–','red']]}
 });
 }
 
